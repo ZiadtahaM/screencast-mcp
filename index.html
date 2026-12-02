@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>screencast-mcp</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:48px 24px}
+h1{font-size:2rem;margin:0 0 8px}
+.desc{color:#9da7b3;font-size:1.1rem;margin:0 0 8px}
+.forknote{background:#1c2129;border:1px solid #30363d;border-radius:8px;padding:10px 14px;color:#9da7b3;font-size:.9rem;margin:16px 0}
+.forknote a{color:#6ea8fe}
+article{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:24px 28px;margin-top:20px}
+article h1,article h2,article h3{margin-top:1.2em}
+article a{color:#6ea8fe}
+article img{max-width:100%}
+article pre{background:#0d1117;padding:12px;border-radius:8px;overflow-x:auto}
+article code{background:#1c2129;padding:2px 6px;border-radius:4px;font-size:.9em}
+article pre code{background:none;padding:0}
+footer{margin-top:28px;font-size:.95rem}
+footer a{color:#6ea8fe;text-decoration:none;border:1px solid #30363d;border-radius:8px;padding:10px 16px;display:inline-block}
+</style></head><body><main>
+<h1>screencast-mcp</h1>
+<p class="desc">Let AI agents record the Windows screen, watch it as frames, and edit it with ff</p>
+<div class="forknote">This is a fork of <a href="https://github.com/TMHSDigital/screencast-mcp">TMHSDigital/screencast-mcp</a>, kept for reference and contributions. It is not an original project.</div>
+<article><div align="center">
+<h1>Screencast MCP</h1>
+<p><strong>An MCP server that lets an agent record the screen, <em>watch</em> the footage, and make minimal ffmpeg edits — over stdio, on Windows.</strong></p>
+<p>Capture the desktop, a monitor, a window, or a region; sample a recording into frames the agent can actually look at; trim, crop, redact, annotate, zoom toward clicks, and export for GitHub or social. No cloud service, no telemetry: ffmpeg and ffprobe behind 62 typed tools.</p>
+<p><strong>For developers who want their coding agent to see and prove UI changes on Windows</strong>: bug repros, UI verification, and demo clips the agent records, checks, and edits itself. Capture is Windows-only; the watch and edit tools work on any OS with ffmpeg. Free for non-commercial use (<a href="#license">CC BY-NC-ND 4.0</a>); <a href="#why-not-just">why not OBS, Playwright, or a screenshot MCP?</a></p>
+<br>
+<p><a href="https://tmhsdigital.github.io/screencast-mcp/" rel="nofollow"><img src="https://camo.githubusercontent.com/74457b7b6a2e21e38c0243daee5122f555393ec51f78f92325c2ccfc310a4d8a/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f446f63756d656e746174696f6e2d3244374646393f7374796c653d666f722d7468652d6261646765266c6f676f3d72656164746865646f6373266c6f676f436f6c6f723d7768697465" alt="Documentation" data-canonical-src="https://img.shields.io/badge/Documentation-2D7FF9?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=white" style="max-width: 100%;"></a></p>
+<br>
+<p><a href="https://www.npmjs.com/package/@tmhs/screencast-mcp" rel="nofollow"><img src="https://camo.githubusercontent.com/2538a43697abf5065c4a15667a64f6b1ec03387067d4728abe4e5fe342d199a6/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f762f40746d68732f73637265656e636173742d6d63703f636f6c6f723d434233383337266c6f676f3d6e706d" alt="npm" data-canonical-src="https://img.shields.io/npm/v/@tmhs/screencast-mcp?color=CB3837&amp;logo=npm" style="max-width: 100%;"></a><br>
+<a href="https://registry.modelcontextprotocol.io/v0/servers?search=screencast-mcp" rel="nofollow"><img src="https://camo.githubusercontent.com/e78f92f0f50676ff1e97851b37b68607b8b9f2475f8c116c84212455fc4bff04/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f4d43505f52656769737472792d6c69737465642d364535364346" alt="MCP Registry" data-canonical-src="https://img.shields.io/badge/MCP_Registry-listed-6E56CF" style="max-width: 100%;"></a><br>
+<a href="https://github.com/TMHSDigital/screencast-mcp/actions/workflows/ci.yml"><img src="https://github.com/TMHSDigital/screencast-mcp/actions/workflows/ci.yml/badge.svg" alt="CI" style="max-width: 100%;"></a><br>
+<a href="LICENSE"><img src="https://camo.githubusercontent.com/6ccaad3ae29e1917e1dcfd08f5b9bde0c0fca6e50cdd3d05cc872f9bbbc3d924/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d43432d2d42592d2d4e432d2d4e442d2d342e302d677265656e" alt="License: CC BY-NC-ND 4.0" data-canonical-src="https://img.shields.io/badge/license-CC--BY--NC--ND--4.0-green" style="max-width: 100%;"></a></p>
+<br>
+<a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/TMHSDigital/screencast-mcp/main/docs/media/zoom-after.gif"><img src="https://raw.githubusercontent.com/TMHSDigital/screencast-mcp/main/docs/media/zoom-after.gif" width="480" alt="A settings window recorded by screencast-mcp: the camera glides in on the Save button as the cursor clicks it, a red ring marks the click, then the view eases back out as a green Saved banner appears." style="max-width: 100%;"></a>
+<p><sub>Made with the tool: <code class="notranslate">start_recording</code> with <code class="notranslate">events: true</code>, one click, then <code class="notranslate">zoom { highlightClicks: true }</code> and <code class="notranslate">export_gif</code>. <a href="https://tmhsdigital.github.io/screencast-mcp/workflows/zoom-clicks.html" rel="nofollow">How it was made</a> · <a href="https://tmhsdigital.github.io/screencast-mcp/workflows/" rel="nofollow">more workflows</a></sub></p>
+<p><a href="#quick-start">Quick start</a> · <a href="#tools">Tools</a> · <a href="#configuration">Configuration</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#more-docs">More docs</a> · <a href="#privacy">Privacy</a></p>
+</div>
+<h2>Quick start</h2>
+<p><strong>You need</strong> Windows 10 or 11, <a href="https://nodejs.org" rel="nofollow">Node.js</a> 22+, and <strong>FFmpeg 8 or newer</strong> on <code class="notranslate">PATH</code>. Capture is Windows-only; the watch, edit, and produce tools work anywhere ffmpeg runs.</p>
+<p><strong>1. Run setup.</strong> It checks FFmpeg 8, OCR, and speech, offers <code class="notranslate">winget install Gyan.FFmpeg</code> when FFmpeg is missing, and adds the server to Claude Desktop, Claude Code, Cursor, and VS Code, backing up each config:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npx -y @tmhs/screencast-mcp setup</pre></div>
+<p><code class="notranslate">--dry-run</code> shows the changes first; <code class="notranslate">--test</code> records a 3-second GIF to prove it works.</p>
+<p><strong>2. Ask your agent:</strong></p>
+<blockquote>
+<p>Record my VS Code window for five seconds while I reproduce the bug, then show me the frames where something changed.</p>
+</blockquote>
+<p>More in the <a href="https://tmhsdigital.github.io/screencast-mcp/workflows/" rel="nofollow">workflows</a>: a bug-repro GIF for a PR, a README demo, a UI verification loop, a social clip, a cheap review of a long recording, zoom toward clicks, and the whole edit in one call.</p>
+<h3>Or add it by hand</h3>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Client</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td><code class="notranslate">claude mcp add screencast -- cmd /c npx -y @tmhs/screencast-mcp</code>, or the plugin (the server plus bug-repro, README-demo, and UI-verify skills): <code class="notranslate">/plugin install screencast --marketplace TMHSDigital/screencast-mcp</code> (older Claude Code: <code class="notranslate">/plugin marketplace add TMHSDigital/screencast-mcp</code>, then <code class="notranslate">/plugin install screencast@screencast-mcp</code>)</td>
+</tr>
+<tr>
+<td>Claude Desktop</td>
+<td>Download <a href="https://github.com/TMHSDigital/screencast-mcp/releases/latest/download/screencast-mcp.mcpb"><code class="notranslate">screencast-mcp.mcpb</code></a> from the latest release and open it (one click)</td>
+</tr>
+<tr>
+<td>Cursor, VS Code, others</td>
+<td>The JSON config below, or step-by-step on <a href="https://tmhsdigital.github.io/screencast-mcp/connect.html" rel="nofollow">Connect your client</a></td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="highlight highlight-source-json"><pre class="notranslate">{ <span class="pl-ent">"mcpServers"</span>: { <span class="pl-ent">"screencast"</span>: { <span class="pl-ent">"command"</span>: <span class="pl-s"><span class="pl-pds">"</span>npx<span class="pl-pds">"</span></span>, <span class="pl-ent">"args"</span>: [<span class="pl-s"><span class="pl-pds">"</span>-y<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>@tmhs/screencast-mcp<span class="pl-pds">"</span></span>] } } }</pre></div>
+<p>For FFmpeg use the full build (<code class="notranslate">winget install Gyan.FFmpeg</code>). If something is missing, see <a href="#troubleshooting">Troubleshooting</a>.</p>
+<h2>Why not just...</h2>
+<p>The core is the <strong>watch loop</strong>: the agent records, samples the footage into frames it can see, and checks what actually happened on screen. Capture only ever happens on an explicit tool call, and output lands under <code class="notranslate">SCREENCAST_HOME</code>, never in your checkout.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Instead of</th>
+<th>The difference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OBS, ShareX, Game Bar</td>
+<td>Built for a person at the controls. Here the agent starts and stops the recording, looks at the frames, and makes the edits through typed tools, with no GUI step.</td>
+</tr>
+<tr>
+<td>Playwright or Puppeteer video</td>
+<td>Browser pages only, and the video is a file the model never sees. Here: any window or monitor, frames returned to the model, plus <code class="notranslate">wait_for_change</code>, <code class="notranslate">find_text</code>, and <code class="notranslate">screen_diff</code> for checking what happened.</td>
+</tr>
+<tr>
+<td>A screenshot-only MCP server</td>
+<td>Single stills. Here: video over time, an input event log, scene-change sampling, redaction, and export, so the agent can show a sequence, not one moment.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>Tools</h2>
+
+<p>62 tools in 6 toolsets, generated from the server's own schemas by <code class="notranslate">npm run docs</code> (do not edit between the markers). Each name links to its reference page with every parameter, an example call, and what it returns; <a href="mcp-tools.json"><code class="notranslate">mcp-tools.json</code></a> is the same list as JSON, and <a href="https://tmhsdigital.github.io/screencast-mcp/llms-full.txt" rel="nofollow"><code class="notranslate">llms-full.txt</code></a> all of it in one file.</p>
+<h3>Core</h3>
+<p>Always loaded, whatever <code class="notranslate">SCREENCAST_TOOLSETS</code> selects.</p>
+<details open=""><summary><code class="notranslate">get_media_info</code>, <code class="notranslate">doctor</code> (2)</summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/get_media_info.html" rel="nofollow"><code class="notranslate">get_media_info</code></a></td>
+<td>Probe a media file with ffprobe and return duration, resolution, frame rate, codecs, container format, and size.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/doctor.html" rel="nofollow"><code class="notranslate">doctor</code></a></td>
+<td>Check the setup: ffmpeg/ffprobe (FFmpeg 8+?), optional filters, capture devices, Windows OCR, settings, and enabled toolsets; <code class="notranslate">problems</code> says what is missing and how to fix it. Call on first use or when a tool reports a missing feature.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<h3>Capture</h3>
+<p>Record or screenshot the desktop, a monitor, a window, or a region. Every capture is an explicit tool call: nothing records on its own.</p>
+<details><summary><code class="notranslate">start_recording</code>, <code class="notranslate">stop_recording</code>, <code class="notranslate">delete_recording</code>, <code class="notranslate">pause_recording</code>, <code class="notranslate">resume_recording</code>, <code class="notranslate">save_replay</code>, <code class="notranslate">list_sessions</code>, <code class="notranslate">get_session</code>, <code class="notranslate">read_events</code>, <code class="notranslate">add_marker</code>, <code class="notranslate">screenshot</code>, <code class="notranslate">list_audio_devices</code>, <code class="notranslate">list_video_devices</code>, <code class="notranslate">list_targets</code> (14)</summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/start_recording.html" rel="nofollow"><code class="notranslate">start_recording</code></a></td>
+<td>Start a background screen recording. Returns a session id; finalize it with stop_recording. Never auto-starts.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/stop_recording.html" rel="nofollow"><code class="notranslate">stop_recording</code></a></td>
+<td>Stop a recording gracefully so the file is finalized; returns the path and duration.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/delete_recording.html" rel="nofollow"><code class="notranslate">delete_recording</code></a></td>
+<td>Delete a finished recording with its sidecars (event log, webcam, transcript, index, markers, pause parts) and registry entries; reports bytes freed. Asks the user first when the client supports it. Edits made from it are kept.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/pause_recording.html" rel="nofollow"><code class="notranslate">pause_recording</code></a></td>
+<td>Pause a recording; until resume_recording nothing is captured, and the gap is left out of the file, events, and markers.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/resume_recording.html" rel="nofollow"><code class="notranslate">resume_recording</code></a></td>
+<td>Resume a paused recording (same target and settings).</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/save_replay.html" rel="nofollow"><code class="notranslate">save_replay</code></a></td>
+<td>Save the last N seconds of a replay buffer (start_recording replayBufferSec) to an mp4; the buffer keeps running.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/list_sessions.html" rel="nofollow"><code class="notranslate">list_sessions</code></a></td>
+<td>List recording sessions, newest first: id, status, target, output path, duration, and whether the recorder is alive. A summary each unless full; get_session gives one in full.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/get_session.html" rel="nofollow"><code class="notranslate">get_session</code></a></td>
+<td>Inspect a single recording session by id, including live status and whether its output file exists on disk.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/read_events.html" rel="nofollow"><code class="notranslate">read_events</code></a></td>
+<td>Read the input events (clicks, scroll, cursor, shortcuts, typing bursts) of a recording made with events: true, in video seconds and pixels; e.g. types: ['down'], then sample_frames there.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/add_marker.html" rel="nofollow"><code class="notranslate">add_marker</code></a></td>
+<td>Mark a labelled moment on a recording, live or at a second. Kept in the session and a sidecar; chapters and pipeline turn markers into chapters.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/screenshot.html" rel="nofollow"><code class="notranslate">screenshot</code></a></td>
+<td>Capture one PNG of the screen, a monitor, a window, or a region, returned inline and by path.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/list_audio_devices.html" rel="nofollow"><code class="notranslate">list_audio_devices</code></a></td>
+<td>List DirectShow audio devices and flag a likely loopback (Stereo Mix or a virtual-audio driver), for start_recording's audio.device.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/list_video_devices.html" rel="nofollow"><code class="notranslate">list_video_devices</code></a></td>
+<td>List DirectShow cameras for start_recording's webcam.device.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/list_targets.html" rel="nofollow"><code class="notranslate">list_targets</code></a></td>
+<td>List the desktop, monitors, and visible windows (topmost first, with capturability per backend). Each entry has a <code class="notranslate">target</code> string to pass as-is to capture tools; use it instead of guessing a title.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<h3>Watch</h3>
+<p>Turn footage into something a model can read: frames, contact sheets, diffs, OCR, and a searchable text timeline.</p>
+<details><summary><code class="notranslate">review_recording</code>, <code class="notranslate">player_frames</code>, <code class="notranslate">sample_frames</code>, <code class="notranslate">contact_sheet</code>, <code class="notranslate">screen_diff</code>, <code class="notranslate">wait_for_change</code>, <code class="notranslate">find_text</code>, <code class="notranslate">index_recording</code>, <code class="notranslate">search_recording</code> (9)</summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/review_recording.html" rel="nofollow"><code class="notranslate">review_recording</code></a></td>
+<td>Open a recording for a person to review: in MCP Apps clients an inline player to scrub, trim, and redact, then export; elsewhere just the video's details.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/player_frames.html" rel="nofollow"><code class="notranslate">player_frames</code></a></td>
+<td>Preview frames for the review player: JPEGs on an even grid over the video plus frames at scene changes, with their real times. Used by the inline player; agents should use sample_frames or contact_sheet instead. <em>(app-only: called by the review player, not the agent)</em></td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/sample_frames.html" rel="nofollow"><code class="notranslate">sample_frames</code></a></td>
+<td>Sample PNG frames from a video (by fps, timestamps, or scene changes) and return the first few inline so the model can see what happened.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/contact_sheet.html" rel="nofollow"><code class="notranslate">contact_sheet</code></a></td>
+<td>Tile timestamped frames of a video into one image to see a whole recording at a glance (the cheapest first look).</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/screen_diff.html" rel="nofollow"><code class="notranslate">screen_diff</code></a></td>
+<td>Compare two screenshots or frames: SSIM score, changed share, and changed boxes in b's pixels, to check a UI change happened only where expected.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/wait_for_change.html" rel="nofollow"><code class="notranslate">wait_for_change</code></a></td>
+<td>Wait until part of the screen changes, settles, or shows (or loses) some text, instead of guessing a sleep. Returns the elapsed time, changed regions (screenshot pixels; add <code class="notranslate">origin</code> for desktop), and the final state.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/find_text.html" rel="nofollow"><code class="notranslate">find_text</code></a></td>
+<td>OCR (built into Windows) on the screen, an image, or video frames, with line and match boxes in image pixels (add <code class="notranslate">origin</code> for desktop coordinates). Locate UI text or secrets (e.g. regex 'sk-|ghp_|api.?key') to redact. Best-effort: review results.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/index_recording.html" rel="nofollow"><code class="notranslate">index_recording</code></a></td>
+<td>Build a recording's text timeline (<video>.index.json: OCR per scene, events, markers, transcript) for search_recording.</video></td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/search_recording.html" rel="nofollow"><code class="notranslate">search_recording</code></a></td>
+<td>Search an index_recording timeline (screen text, events, markers, transcript): timecoded hits, best first, secrets masked. No frames unless asked. No input: search all indexes.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<h3>Edit</h3>
+<p>Cut, convert, compress, and redact. A tool that writes a file refuses to replace an existing <code class="notranslate">output</code> unless <code class="notranslate">overwrite: true</code>; default output paths are always unique.</p>
+<details><summary><code class="notranslate">trim</code>, <code class="notranslate">concat</code>, <code class="notranslate">convert</code>, <code class="notranslate">export_gif</code>, <code class="notranslate">crop</code>, <code class="notranslate">scale</code>, <code class="notranslate">speed</code>, <code class="notranslate">compress</code>, <code class="notranslate">clip</code>, <code class="notranslate">cut_idle</code>, <code class="notranslate">cut_by_transcript</code>, <code class="notranslate">redact_region</code>, <code class="notranslate">pipeline</code> (13)</summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/trim.html" rel="nofollow"><code class="notranslate">trim</code></a></td>
+<td>Cut a video down to one sub-clip by start + (end or duration). For several segments use clip; to combine with other edits use pipeline.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/concat.html" rel="nofollow"><code class="notranslate">concat</code></a></td>
+<td>Join videos end to end with hard cuts: stream copy when they match, else a re-encode (<code class="notranslate">mode</code> says which). For transitions use xfade_transition or assemble_highlights.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/convert.html" rel="nofollow"><code class="notranslate">convert</code></a></td>
+<td>Convert media to mp4, webm, or gif. For a size-bounded GIF/WebP prefer export_gif; for a smaller mp4, compress or export_preset.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/export_gif.html" rel="nofollow"><code class="notranslate">export_gif</code></a></td>
+<td>Export an animated GIF or WebP that fits a size budget (for PRs, issues, READMEs), stepping fps, width, and quality down until it fits.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/crop.html" rel="nofollow"><code class="notranslate">crop</code></a></td>
+<td>Crop a video to a pixel rectangle; one running off the frame is rejected.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/scale.html" rel="nofollow"><code class="notranslate">scale</code></a></td>
+<td>Resize a video to a target width and/or height and re-encode. Provide one side to keep the aspect ratio, or both to set an exact size.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/speed.html" rel="nofollow"><code class="notranslate">speed</code></a></td>
+<td>Change playback speed, or fast-forward ranges, and re-encode. Audio is retempo'd to match.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/compress.html" rel="nofollow"><code class="notranslate">compress</code></a></td>
+<td>Re-encode a video smaller (H.264 CRF ladder, optional width cap). For a platform target use export_preset.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/clip.html" rel="nofollow"><code class="notranslate">clip</code></a></td>
+<td>Extract several frame-exact segments, each to its own file. For one segment, trim does the same.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/cut_idle.html" rel="nofollow"><code class="notranslate">cut_idle</code></a></td>
+<td>Remove dead air: cut stretches where the screen is frozen (and silent), keeping a short pad. Returns the time saved.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/cut_by_transcript.html" rel="nofollow"><code class="notranslate">cut_by_transcript</code></a></td>
+<td>Edit a video by its transcript: cut quoted text, cue numbers, or fillers. Also writes the re-timed .srt.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/redact_region.html" rel="nofollow"><code class="notranslate">redact_region</code></a></td>
+<td>Cover given rectangles in a video or screenshot (e.g. secrets on screen). Not automatic detection: find them with find_text redact: true. Off-frame regions are rejected.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/pipeline.html" rel="nofollow"><code class="notranslate">pipeline</code></a></td>
+<td>Run several edits (trim, crop, scale, speed, cut_idle, redact, callout, keystroke_overlay, cursor, reframe, zoom, backdrop, audio, burn_subtitles, title_card, music, then optionally export_preset or export_gif) in one ffmpeg pass: one re-encode, no intermediate files. Prefer it over chaining edit tools; a recipe does the usual polish in one call.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<h3>Produce</h3>
+<p>Annotate, frame, and assemble a finished piece. Tools that combine clips normalize each input to a common resolution, fps, and audio rate first.</p>
+<details><summary><code class="notranslate">overlay</code>, <code class="notranslate">compose</code>, <code class="notranslate">perf_overlay</code>, <code class="notranslate">translate_subtitles</code>, <code class="notranslate">callout</code>, <code class="notranslate">keystroke_overlay</code>, <code class="notranslate">cursor</code>, <code class="notranslate">backdrop</code>, <code class="notranslate">burn_subtitles</code>, <code class="notranslate">chapters</code>, <code class="notranslate">xfade_transition</code>, <code class="notranslate">assemble_highlights</code>, <code class="notranslate">title_card</code>, <code class="notranslate">reframe</code>, <code class="notranslate">zoom</code>, <code class="notranslate">export_preset</code>, <code class="notranslate">bug_report</code>, <code class="notranslate">step_guide</code> (18)</summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/overlay.html" rel="nofollow"><code class="notranslate">overlay</code></a></td>
+<td>Composite an image or video (logo, watermark, picture-in-picture) onto a video at a pixel position, optionally scaled and time-limited; keeps the base's audio and length.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/compose.html" rel="nofollow"><code class="notranslate">compose</code></a></td>
+<td>Lay 2-9 videos out side by side, stacked, or in a grid (before/after, app and terminal), labelled and in sync.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/perf_overlay.html" rel="nofollow"><code class="notranslate">perf_overlay</code></a></td>
+<td>Draw a recording's CPU or memory track as a small chart with a moving playhead (spikes in red).</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/translate_subtitles.html" rel="nofollow"><code class="notranslate">translate_subtitles</code></a></td>
+<td>Translate an SRT without breaking its timing: call once for the numbered cues, translate them, then call with translations to write ..srt for chapters' subtitleTracks.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/callout.html" rel="nofollow"><code class="notranslate">callout</code></a></td>
+<td>Annotate a video or screenshot with timed boxes, text labels, and arrows. Fallback fonts used are listed in fallbackFonts; characters no font covers are reported in warnings.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/keystroke_overlay.html" rel="nofollow"><code class="notranslate">keystroke_overlay</code></a></td>
+<td>Burn keycast-style badges for shortcuts, clicks, and typing from the recording's input event log (start_recording events: true). Never shows typed text: the log has none.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/cursor.html" rel="nofollow"><code class="notranslate">cursor</code></a></td>
+<td>Draw a smoothed, scaled cursor that hides when idle from the event log of a start_recording cursor: "events" recording (no OS cursor in the video), with click ripples and an optional spotlight.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/backdrop.html" rel="nofollow"><code class="notranslate">backdrop</code></a></td>
+<td>Frame a video or screenshot on a gradient, color, or wallpaper with padding, rounded corners, and a drop shadow, optionally on a 16:9/1:1/9:16/4:5 canvas.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/burn_subtitles.html" rel="nofollow"><code class="notranslate">burn_subtitles</code></a></td>
+<td>Burn SRT/ASS subtitles (e.g. from transcribe) into a video in the bundled font.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/chapters.html" rel="nofollow"><code class="notranslate">chapters</code></a></td>
+<td>Write chapters (markers, scene changes, transcript, or a list) into an mp4/mkv/mov copy without re-encoding; returns YouTube chapter text. Can mux an SRT as soft subtitles.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/xfade_transition.html" rel="nofollow"><code class="notranslate">xfade_transition</code></a></td>
+<td>Join two videos with an xfade transition (audio crossfaded); they need not match in size, fps, or audio. For more clips use assemble_highlights.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/assemble_highlights.html" rel="nofollow"><code class="notranslate">assemble_highlights</code></a></td>
+<td>Stitch clips (including title cards) into one video with cuts or xfade transitions; they need not match in size, fps, or audio.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/title_card.html" rel="nofollow"><code class="notranslate">title_card</code></a></td>
+<td>Generate a title card clip (centered text on a solid background, silent audio track) to stitch in with assemble_highlights. Uncoverable characters are reported in warnings.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/reframe.html" rel="nofollow"><code class="notranslate">reframe</code></a></td>
+<td>Re-aspect a video to 16:9, 9:16, 1:1, or 4:5 by padding or cropping.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/zoom.html" rel="nofollow"><code class="notranslate">zoom</code></a></td>
+<td>Smooth animated zoom-and-pan into the action and back out, from keyframes or planned from logged clicks or screen changes.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/export_preset.html" rel="nofollow"><code class="notranslate">export_preset</code></a></td>
+<td>Encode a platform-ready H.264 file (aspect, fps, bitrate, faststart) for a named platform.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/bug_report.html" rel="nofollow"><code class="notranslate">bug_report</code></a></td>
+<td>Package a recording as a paste-ready repro folder: secret-scanned, redacted clip and GIF, contact sheet, steps from the event log, OCR'd errors, environment, report.md for gh issue create --body-file.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/step_guide.html" rel="nofollow"><code class="notranslate">step_guide</code></a></td>
+<td>Turn a recording's event log into a numbered how-to: a ringed screenshot and caption per step, marker headings; Markdown and/or one HTML file. Never includes typed text.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<h3>Audio</h3>
+<p>Extract, clean up, level, transcribe, and score the soundtrack.</p>
+<details><summary><code class="notranslate">extract_audio</code>, <code class="notranslate">normalize_audio</code>, <code class="notranslate">denoise</code>, <code class="notranslate">transcribe</code>, <code class="notranslate">music_bed</code>, <code class="notranslate">narrate</code> (6)</summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/extract_audio.html" rel="nofollow"><code class="notranslate">extract_audio</code></a></td>
+<td>Extract the audio track of a media file to its own file (mp3, aac, wav, or copy). Returns the output path.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/normalize_audio.html" rel="nofollow"><code class="notranslate">normalize_audio</code></a></td>
+<td>Normalize loudness to a delivery target (two-pass EBU R128 loudnorm); video is copied. Reports loudness before and after.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/denoise.html" rel="nofollow"><code class="notranslate">denoise</code></a></td>
+<td>Reduce steady background noise (fan, hum, hiss) in a recording's audio with an adaptive FFT denoiser. Video is copied untouched. Returns the output path.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/transcribe.html" rel="nofollow"><code class="notranslate">transcribe</code></a></td>
+<td>Transcribe a recording's speech to an SRT subtitle file, locally, with FFmpeg 8's whisper filter (needs a whisper.cpp model file). Returns the SRT path and the text. Pair with burn_subtitles to caption the video.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/music_bed.html" rel="nofollow"><code class="notranslate">music_bed</code></a></td>
+<td>Lay music under a video: looped or trimmed to length, faded, leveled, and mixed with any existing audio. Video is stream-copied.</td>
+</tr>
+<tr>
+<td><a href="https://tmhsdigital.github.io/screencast-mcp/tools/narrate.html" rel="nofollow"><code class="notranslate">narrate</code></a></td>
+<td>Offline voiceover with the built-in Windows voices: speaks each line at its time or marker over the audio, plus an SRT.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+
+<div class="markdown-alert markdown-alert-important"><p class="markdown-alert-title"><svg data-component="Octicon" class="octicon octicon-report mr-2" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v9.5A1.75 1.75 0 0 1 14.25 13H8.06l-2.573 2.573A1.458 1.458 0 0 1 3 14.543V13H1.75A1.75 1.75 0 0 1 0 11.25Zm1.75-.25a.25.25 0 0 0-.25.25v9.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h6.5a.25.25 0 0 0 .25-.25v-9.5a.25.25 0 0 0-.25-.25Zm7 2.25v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 9a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>Important</p><p><code class="notranslate">redact_region</code> covers only the rectangles <strong>you</strong> declare; it is not automatic secret detection (use <code class="notranslate">find_text</code> with <code class="notranslate">redact: true</code> to locate them). Prefer the default <code class="notranslate">box</code> style for real secrets: it is a solid, irreversible fill, while <code class="notranslate">blur</code> and <code class="notranslate">pixelate</code> can be partially recovered.</p>
+</div>
+<p>Every capture tool takes one <code class="notranslate">target</code> string: <code class="notranslate">full</code>, <code class="notranslate">monitor:&lt;index&gt;</code>, <code class="notranslate">window:&lt;title&gt;</code>, <code class="notranslate">window:exe=&lt;app.exe&gt;</code>, <code class="notranslate">window:hwnd=&lt;handle&gt;</code>, or <code class="notranslate">region:&lt;x&gt;,&lt;y&gt;,&lt;w&gt;,&lt;h&gt;</code>; <code class="notranslate">list_targets</code> returns ready-made ones. See <a href="https://tmhsdigital.github.io/screencast-mcp/tools/start_recording.html" rel="nofollow"><code class="notranslate">start_recording</code></a> and the <a href="https://tmhsdigital.github.io/screencast-mcp/#windows-notes" rel="nofollow">Windows notes</a> for how windows, monitors, and <code class="notranslate">backend: "wgc"</code> are captured.</p>
+<h2>Configuration</h2>
+<p><code class="notranslate">ffmpeg</code> and <code class="notranslate">ffprobe</code> must be on <code class="notranslate">PATH</code>, or set <code class="notranslate">FFMPEG_PATH</code> / <code class="notranslate">FFPROBE_PATH</code>. All settings are optional environment variables; <code class="notranslate">doctor</code> reports the ones in effect.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">SCREENCAST_HOME</code></td>
+<td><code class="notranslate">&lt;homedir&gt;/.screencast-mcp</code></td>
+<td>Where recordings, frames, screenshots, and edits are written</td>
+</tr>
+<tr>
+<td><code class="notranslate">SCREENCAST_ALLOWED_DIRS</code></td>
+<td>none</td>
+<td><code class="notranslate">;</code>-separated folders tools may also read from and write to; when set, or when the client sends roots, files outside <code class="notranslate">SCREENCAST_HOME</code>, the roots, and these folders are refused. Without either, replacing an existing file outside <code class="notranslate">SCREENCAST_HOME</code> is refused. Network (UNC) paths are always refused</td>
+</tr>
+<tr>
+<td><code class="notranslate">SCREENCAST_MAX_RECORDING_SEC</code></td>
+<td><code class="notranslate">3600</code></td>
+<td>Default recording cap (<code class="notranslate">0</code> disables it)</td>
+</tr>
+<tr>
+<td><code class="notranslate">SCREENCAST_JOB_TIMEOUT_MS</code></td>
+<td>scales with length</td>
+<td>Override the edit job timeout</td>
+</tr>
+<tr>
+<td><code class="notranslate">SCREENCAST_WHISPER_MODEL</code></td>
+<td>none</td>
+<td>whisper.cpp model for <code class="notranslate">transcribe</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">SCREENCAST_RETENTION_DAYS</code></td>
+<td>off</td>
+<td>Delete screenshots, frames, leftover raw event logs, and <code class="notranslate">index_recording</code> indexes older than this many days at startup (never recordings or edits; an index is rebuilt by running <code class="notranslate">index_recording</code> again)</td>
+</tr>
+<tr>
+<td><code class="notranslate">SCREENCAST_PS_TIMEOUT_MS</code></td>
+<td>20000 (OCR 60000)</td>
+<td>Limit for the PowerShell helpers that list monitors and windows and run OCR</td>
+</tr>
+<tr>
+<td><code class="notranslate">SCREENCAST_CONFIRM_CAPTURE</code></td>
+<td><code class="notranslate">auto</code></td>
+<td>Asks you to confirm each live capture through MCP elicitation. <code class="notranslate">auto</code>: ask when the client supports elicitation. <code class="notranslate">1</code>/<code class="notranslate">always</code>: ask, and refuse captures in clients that cannot. <code class="notranslate">0</code>/<code class="notranslate">off</code>: never ask</td>
+</tr>
+<tr>
+<td><code class="notranslate">SCREENCAST_TOOLSETS</code></td>
+<td><code class="notranslate">all</code></td>
+<td>Comma-separated toolsets to expose; the rest are not loaded, which shrinks the tool list the agent pays for on every turn (<code class="notranslate">core</code> is always on)</td>
+</tr>
+<tr>
+<td><code class="notranslate">FFMPEG_PATH</code> / <code class="notranslate">FFPROBE_PATH</code></td>
+<td><code class="notranslate">PATH</code> lookup</td>
+<td>Explicit ffmpeg / ffprobe binaries</td>
+</tr>
+<tr>
+<td><code class="notranslate">SCREENCAST_DEBUG_JOBS</code></td>
+<td>off</td>
+<td><code class="notranslate">1</code> traces each edit job on stderr: start, a heartbeat every 30 s (bytes written, seconds since ffmpeg's last output), and the end</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Toolset</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">capture</code></td>
+<td><code class="notranslate">start_recording</code>, <code class="notranslate">stop_recording</code>, <code class="notranslate">delete_recording</code>, <code class="notranslate">pause_recording</code>, <code class="notranslate">resume_recording</code>, <code class="notranslate">save_replay</code>, <code class="notranslate">list_sessions</code>, <code class="notranslate">get_session</code>, <code class="notranslate">read_events</code>, <code class="notranslate">add_marker</code>, <code class="notranslate">screenshot</code>, <code class="notranslate">list_audio_devices</code>, <code class="notranslate">list_video_devices</code>, <code class="notranslate">list_targets</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">watch</code></td>
+<td><code class="notranslate">review_recording</code>, <code class="notranslate">player_frames</code>, <code class="notranslate">sample_frames</code>, <code class="notranslate">contact_sheet</code>, <code class="notranslate">screen_diff</code>, <code class="notranslate">wait_for_change</code>, <code class="notranslate">find_text</code>, <code class="notranslate">index_recording</code>, <code class="notranslate">search_recording</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">edit</code></td>
+<td><code class="notranslate">trim</code>, <code class="notranslate">concat</code>, <code class="notranslate">convert</code>, <code class="notranslate">export_gif</code>, <code class="notranslate">crop</code>, <code class="notranslate">scale</code>, <code class="notranslate">speed</code>, <code class="notranslate">compress</code>, <code class="notranslate">clip</code>, <code class="notranslate">cut_idle</code>, <code class="notranslate">cut_by_transcript</code>, <code class="notranslate">redact_region</code>, <code class="notranslate">pipeline</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">produce</code></td>
+<td><code class="notranslate">overlay</code>, <code class="notranslate">compose</code>, <code class="notranslate">perf_overlay</code>, <code class="notranslate">translate_subtitles</code>, <code class="notranslate">callout</code>, <code class="notranslate">keystroke_overlay</code>, <code class="notranslate">cursor</code>, <code class="notranslate">backdrop</code>, <code class="notranslate">burn_subtitles</code>, <code class="notranslate">chapters</code>, <code class="notranslate">xfade_transition</code>, <code class="notranslate">assemble_highlights</code>, <code class="notranslate">title_card</code>, <code class="notranslate">reframe</code>, <code class="notranslate">zoom</code>, <code class="notranslate">export_preset</code>, <code class="notranslate">bug_report</code>, <code class="notranslate">step_guide</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">audio</code></td>
+<td><code class="notranslate">extract_audio</code>, <code class="notranslate">normalize_audio</code>, <code class="notranslate">denoise</code>, <code class="notranslate">transcribe</code>, <code class="notranslate">music_bed</code>, <code class="notranslate">narrate</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">core</code> (always)</td>
+<td><code class="notranslate">get_media_info</code>, <code class="notranslate">doctor</code></td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+
+<h2>Troubleshooting</h2>
+<p>Start by asking your agent to run <strong><code class="notranslate">doctor</code></strong>: it reports the ffmpeg version and architecture, the filters and capture devices it found, OCR, the settings in effect, and under <code class="notranslate">problems</code> what is missing and how to fix it.</p>
+<ul>
+<li><strong>A tool says a filter is missing.</strong> Older FFmpeg builds run most tools, but <code class="notranslate">transcribe</code> (the <code class="notranslate">whisper</code> filter) and <code class="notranslate">backend: "wgc"</code> (<code class="notranslate">gfxcapture</code>) need FFmpeg 8, and "essentials" or distro builds can lack them (Ubuntu LTS <code class="notranslate">apt install ffmpeg</code> gives 6.x). Install the full build: <code class="notranslate">winget install Gyan.FFmpeg</code>.</li>
+<li><strong>An edit seems stuck.</strong> Set <code class="notranslate">SCREENCAST_DEBUG_JOBS=1</code> in the server's <code class="notranslate">env</code>: each edit job then logs its progress to stderr (your client's MCP log), so you can see whether ffmpeg is still working.</li>
+<li><strong>ffmpeg is installed but not found.</strong> Put it on <code class="notranslate">PATH</code>, or set <code class="notranslate">FFMPEG_PATH</code> / <code class="notranslate">FFPROBE_PATH</code> in the server's <code class="notranslate">env</code> (see <a href="#configuration">Configuration</a>).</li>
+<li><strong>Captures are refused or never start.</strong> By default each capture asks you to confirm it through your client; see <code class="notranslate">SCREENCAST_CONFIRM_CAPTURE</code> under <a href="#configuration">Configuration</a>.</li>
+</ul>
+<details>
+<summary><b>Windows on ARM64</b></summary>
+<p>Supported (#246): CI builds and runs the full test suite on <code class="notranslate">windows-11-arm</code>. gyan.dev ships no arm64 FFmpeg, so use BtbN's <code class="notranslate">winarm64-gpl</code> FFmpeg 8 build; it has <code class="notranslate">gdigrab</code>, <code class="notranslate">gfxcapture</code> and <code class="notranslate">drawtext</code> but no <code class="notranslate">whisper</code> or libvpx, so <code class="notranslate">transcribe</code> and <code class="notranslate">.webm</code> output need another build. <code class="notranslate">doctor</code> reports <code class="notranslate">arch</code> and what is missing.</p>
+</details>
+<h2>More docs</h2>
+<ul>
+<li>
+<p><strong>Usage:</strong> <a href="https://tmhsdigital.github.io/screencast-mcp/workflows/" rel="nofollow">workflows</a> walk through real tool calls and outputs: a bug-repro clip, a README demo, a UI verification loop, a social clip, a long-recording review, zoom toward clicks, and the whole edit in one <code class="notranslate">pipeline</code> call. Each tool's parameters and results are on its <a href="https://tmhsdigital.github.io/screencast-mcp/tools/" rel="nofollow">reference page</a>.</p>
+</li>
+<li>
+<p><strong>Command line and CI:</strong> the same package is a headless CLI (<code class="notranslate">npx -y @tmhs/screencast-mcp record -- npm run test:e2e</code>, <code class="notranslate">... call doctor</code>), and a GitHub Action records your test run on <code class="notranslate">windows-latest</code> and uploads the evidence on failure (being published to GitHub Marketplace). See the <a href="https://tmhsdigital.github.io/screencast-mcp/ci.html" rel="nofollow">CI page</a>:</p>
+<div class="highlight highlight-source-yaml"><pre class="notranslate">- <span class="pl-ent">uses</span>: <span class="pl-s">TMHSDigital/screencast-mcp@v0</span>
+  <span class="pl-ent">with</span>:
+    <span class="pl-ent">command</span>: <span class="pl-s">npm run test:e2e</span></pre></div>
+</li>
+<li>
+<p><strong>Prompts and resources:</strong> the server also ships MCP prompts that clients show as slash commands (<code class="notranslate">bug-repro-clip</code>, <code class="notranslate">file-bug-report</code>, <code class="notranslate">document-steps</code>, <code class="notranslate">demo-gif</code>, <code class="notranslate">verify-ui-change</code>, <code class="notranslate">review-recording</code>) and <code class="notranslate">screencast://sessions</code> resources for attaching recordings without a filesystem tool. A client can subscribe to the list or one session and is notified when it changes, such as a recording that stopped at its cap.</p>
+</li>
+<li>
+<p><strong>Threat model and Windows notes:</strong> what capture can expose, and how window, monitor, WGC, and system-audio capture behave, are on the <a href="https://tmhsdigital.github.io/screencast-mcp/#threat-model" rel="nofollow">docs home page</a>.</p>
+</li>
+</ul>
+<h2>Privacy</h2>
+<ul>
+<li><strong>No network requests, no telemetry.</strong> The server runs ffmpeg, ffprobe, and PowerShell locally and talks to your client over stdio. OCR (<code class="notranslate">find_text</code>) and speech (<code class="notranslate">narrate</code>) use the engines built into Windows.</li>
+<li><strong>What a tool returns goes to your model provider.</strong> Inline frames, OCR text, and event summaries reach your agent like any tool result; files on disk stay on disk unless a tool returns them or you share them.</li>
+<li><strong>Everything is stored under <code class="notranslate">SCREENCAST_HOME</code></strong> (<code class="notranslate">recordings/</code>, <code class="notranslate">screenshots/</code>, <code class="notranslate">frames/</code>, <code class="notranslate">edits/</code>, <code class="notranslate">sessions.json</code>) unless a call names another path. <code class="notranslate">find_text</code> and <code class="notranslate">wait_for_change</code> delete their captures after the call by default (<code class="notranslate">keep: true</code> keeps them); <code class="notranslate">screen_diff</code> compares existing images and captures nothing.</li>
+<li><strong>You confirm captures.</strong> By default, every recording, screenshot, live <code class="notranslate">find_text</code>, and <code class="notranslate">wait_for_change</code> first asks you, through your client, what will be captured. The model cannot answer that prompt for you. Clients without MCP elicitation get no prompt unless <code class="notranslate">SCREENCAST_CONFIRM_CAPTURE=1</code>, which refuses captures there instead.</li>
+<li><strong>Search runs on masked text.</strong> <code class="notranslate">index_recording</code> masks secret-pattern matches before writing the index, and <code class="notranslate">search_recording</code> (including regex queries) only sees that masked text.</li>
+<li><strong>The event log never records typed text.</strong> Only with <code class="notranslate">start_recording</code> <code class="notranslate">events: true</code> (or <code class="notranslate">cursor: "events"</code>), and only while that recording runs: clicks, scrolls, and cursor positions system-wide, and typing as bursts on a 0.5 s grid with no key names (<code class="notranslate">keys: "shortcuts"</code> also names Ctrl/Alt/Win chords). <code class="notranslate">focus: "app"</code> also logs which app is in front (its exe name); only <code class="notranslate">focus: "title"</code> logs window titles. <code class="notranslate">elements: true</code> also logs the accessible name of the control each click lands on (a button's "Save", a list item's text), never for password fields. There is no microphone capture; system audio only with <code class="notranslate">audio.source</code> = <code class="notranslate">system</code>.</li>
+<li><strong>Camera and process data only when asked.</strong> <code class="notranslate">webcam</code> records a camera (video only, no sound) to <code class="notranslate">&lt;output&gt;.webcam.mp4</code>. <code class="notranslate">perf: true</code> samples system CPU and memory, plus the recorded window's app (its process id, exe name, CPU and memory), to <code class="notranslate">&lt;recording&gt;.perf.jsonl</code>.</li>
+<li><strong>App logs only when you name them.</strong> <code class="notranslate">start_recording</code> <code class="notranslate">logs</code> reads just the files you list, and only lines written while it records; they are stored next to the recording and masked for secrets before they reach an index or a bug report.</li>
+<li><strong>Deleting data.</strong> <code class="notranslate">delete_recording</code> removes a recording with its sidecars (event log, webcam, transcript, index with its screen text, markers) and registry entry, asking you first when the client supports it. Otherwise delete files under <code class="notranslate">SCREENCAST_HOME</code>, or set <code class="notranslate">SCREENCAST_RETENTION_DAYS</code>; recordings and edits are never deleted automatically.</li>
+</ul>
+<h2>Contributing</h2>
+<p>Issues and pull requests are welcome — see <a href="CONTRIBUTING.md">CONTRIBUTING.md</a> (development setup and project structure) and the <a href="CODE_OF_CONDUCT.md">Code of Conduct</a>. Security reports go through <a href="SECURITY.md">SECURITY.md</a>.</p>
+<h2>License</h2>
+<p>Released under the <a href="LICENSE">CC-BY-NC-ND-4.0</a> license: free to use and share for non-commercial purposes, with attribution and without modification. For other uses, <a href="https://github.com/TMHSDigital/screencast-mcp/issues">open an issue</a>.</p>
+<p><strong>Can I use it at work?</strong> Only for non-commercial purposes under this license. If your use is commercial (inside a paid product or service, or work done mainly for commercial advantage), or you are not sure, <a href="https://github.com/TMHSDigital/screencast-mcp/issues">open an issue</a> to ask about a commercial license. The licensing model is described in the <a href="https://github.com/TMHSDigital/Developer-Tools-Directory/blob/main/standards/licensing.md">TMHSDigital licensing standard</a>.</p>
+<div align="center">
+<br>
+<p><a href="https://tmhsdigital.github.io/screencast-mcp/" rel="nofollow"><strong>Documentation</strong></a> · <a href="ROADMAP.md"><strong>Roadmap</strong></a> · <a href="https://github.com/TMHSDigital/screencast-mcp/issues"><strong>Report an issue</strong></a> · <a href="LICENSE"><strong>License</strong></a></p>
+<p><sub>Built by <a href="https://github.com/TMHSDigital">TMHSDigital</a> · <a href="#screencast-mcp">Back to top ↑</a></sub></p>
+</div></article>
+<footer><a href="https://github.com/ZiadtahaM/screencast-mcp">View on GitHub</a></footer>
+</main></body></html>
